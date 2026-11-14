@@ -23,7 +23,18 @@ new_fixture() {
 # run <root> [args...] → runs the fixture's install.sh with an isolated HOME
 run() {
   local root="$1"; shift
-  HOME="$root/home" CLAUDE_CONFIG_DIR="$root/home/.claude" bash "$root/repo/install.sh" "$@"
+  env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u SKILLS_SCOPE_FILE \
+    HOME="$root/home" CLAUDE_CONFIG_DIR="$root/home/.claude" bash "$root/repo/install.sh" "$@"
+}
+
+# new_project <root> <name> → git-like project dir under root/home/proj
+new_project() { mkdir -p "$1/home/proj/$2/.git/info"; }
+
+# scope <root> <lines...> → writes the fixture's scope.conf
+scope() {
+  local root="$1"; shift
+  mkdir -p "$root/home/.config/skills"
+  printf '%s\n' "$@" > "$root/home/.config/skills/scope.conf"
 }
 
 check() {
@@ -122,6 +133,69 @@ r="$(new_fixture code/a .worktrees/feat/code/a)"
 run "$r" >/dev/null; rc=$?
 [ "$rc" -eq 0 ] && [ "$(readlink "$r/home/.claude/skills/a")" = "$r/repo/code/a" ]
 check "dot-directories excluded from discovery" $?
+
+# 15. scoped repo skill: not global, linked into matched git repos only, excluded
+r="$(new_fixture code/a code/b)"
+new_project "$r" web1; new_project "$r" web2; mkdir -p "$r/home/proj/notgit"
+scope "$r" "# comment" "b ~/proj/*"
+run "$r" >/dev/null 2>&1
+[ -L "$r/home/.claude/skills/a" ] && [ ! -e "$r/home/.claude/skills/b" ] \
+  && [ "$(readlink "$r/home/proj/web1/.claude/skills/b")" = "$r/repo/code/b" ] \
+  && [ -L "$r/home/proj/web2/.claude/skills/b" ] && [ ! -e "$r/home/proj/notgit/.claude" ] \
+  && grep -qxF "/.claude/skills/b" "$r/home/proj/web1/.git/info/exclude"
+check "scoped repo skill linked per project, not global" $?
+
+# 16. scoping an already-global skill removes its global link; re-run is idempotent
+r="$(new_fixture code/b)"
+new_project "$r" web1
+run "$r" >/dev/null
+scope "$r" "b ~/proj/web1"
+run "$r" >/dev/null; out="$(run "$r")"
+[ ! -e "$r/home/.claude/skills/b" ] && grep -q '^ok .*web1' <<<"$out" \
+  && [ "$(grep -c 'skills/b' "$r/home/proj/web1/.git/info/exclude")" -eq 1 ]
+check "scoping removes global link, idempotent" $?
+
+# 17. external skill by path; dropping the scope removes the project link
+r="$(new_fixture code/a)"
+new_project "$r" web1
+mkdir -p "$r/home/ext/x"; printf -- '---\nname: x\n---\n' > "$r/home/ext/x/SKILL.md"
+mkdir -p "$r/home/.claude/skills"; ln -s ../../ext/x "$r/home/.claude/skills/x"
+scope "$r" "~/ext/x ~/proj/web1"
+run "$r" >/dev/null
+step1=0; [ ! -e "$r/home/.claude/skills/x" ] && [ -L "$r/home/proj/web1/.claude/skills/x" ] || step1=1
+scope "$r" ""
+run "$r" >/dev/null
+[ "$step1" -eq 0 ] && [ ! -e "$r/home/proj/web1/.claude/skills/x" ]
+check "external scoped skill, stale scope link removed" $?
+
+# 18. unknown skill in scope aborts; foreign file at dest is kept
+r="$(new_fixture code/a)"
+scope "$r" "nope ~/proj/*"
+run "$r" >/dev/null 2>"$r/err"; rc=$?
+step1=0; [ "$rc" -eq 1 ] && grep -q "no skill 'nope'" "$r/err" || step1=1
+new_project "$r" web1; mkdir -p "$r/home/proj/web1/.claude/skills/a"
+scope "$r" "a ~/proj/web1"
+out="$(run "$r" 2>&1)"
+[ "$step1" -eq 0 ] && [ ! -L "$r/home/proj/web1/.claude/skills/a" ] && grep -q '^skip .*web1' <<<"$out"
+check "unknown scoped skill aborts, foreign dest kept" $?
+
+# 20. @groups expand to their dirs; undefined group aborts
+r="$(new_fixture code/a code/b)"
+new_project "$r" web1; new_project "$r" web2
+scope "$r" "@front ~/proj/web1 ~/proj/web2" "a @front" "b @front"
+run "$r" >/dev/null
+step1=0; [ -L "$r/home/proj/web1/.claude/skills/a" ] && [ -L "$r/home/proj/web2/.claude/skills/b" ] || step1=1
+scope "$r" "a @nope"
+run "$r" >/dev/null 2>"$r/err"; rc=$?
+[ "$step1" -eq 0 ] && [ "$rc" -eq 1 ] && grep -q 'undefined group @nope' "$r/err"
+check "@groups expand, undefined group aborts" $?
+
+# 19. --uninstall also removes scoped links
+r="$(new_fixture code/a)"
+new_project "$r" web1; scope "$r" "a ~/proj/web1"
+run "$r" >/dev/null; run "$r" --uninstall >/dev/null
+[ ! -L "$r/home/proj/web1/.claude/skills/a" ]
+check "--uninstall removes scoped links" $?
 
 echo
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
