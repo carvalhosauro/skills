@@ -69,8 +69,26 @@ cd skills && ./install.sh --prune
 | `--uninstall` | Remove every link into this repo from each target. |
 | `--help` | Print usage. |
 
-It never overwrites or deletes anything that is not a symlink into this repo.
+It never overwrites or deletes anything that is not a symlink it manages.
 Restart the agent afterwards.
+
+#### Scopes — load niche skills only where they matter
+
+Every skill in `~/.claude/skills` is listed in every session. To keep design,
+product, or infra skills out of unrelated projects, write a local, untracked
+`~/.config/skills/scope.conf` (override with `SKILLS_SCOPE_FILE`):
+
+```
+@front  ~/repo/web/* ~/repo/app      # reusable group of dirs
+pick-ui-library                @front # repo skill, by name
+~/.agents/skills/apple-design  @front # any skill dir, by path
+~/.agents/skills/use-railway   ~/repo/api ~/repo/infra/*
+```
+
+A scoped skill loses its global link and is symlinked into
+`<repo>/.claude/skills/` of each matched git repo (Claude Code loads project
+skills from the cwd up to the repo root), with the link added to that repo's
+`.git/info/exclude`. Links that leave the scope are removed on the next run.
 
 ### Others — skills.sh
 
