@@ -62,7 +62,7 @@ Decidido: hooks via `lefthook`; entrypoint via `make` (`make check` local/CI, `m
 | 7 | Código morto / exports não usados | helpers órfãos que o agente deixa | CI |
 | 8 | Duplicação | copy-paste entre arquivos | CI |
 | 9 | Secrets | chave em código/fixture | local |
-| 10 | Marcadores de slop | `TODO` sem ticket, debug print, `unwrap`, código comentado, `.only`/`skip` em teste | local |
+| 10 | Marcadores de slop | `TODO` sem ticket, debug print, `unwrap`, `.only`/`skip` em teste | local |
 | 11 | **Supressões** | `#[allow]`, `eslint-disable`, `noqa`, `@ts-ignore` sem justificativa | local (exigir motivo) + CI (contagem não sobe) |
 | 12 | Testes + cobertura | feature sem teste, teste desligado | CI (gate em cobertura do diff, não global) |
 | 13 | Higiene de commit | mensagem genérica, arquivo gigante, binário commitado | local (commit-msg) |
@@ -78,7 +78,7 @@ Decidido: hooks via `lefthook`; entrypoint via `make` (`make check` local/CI, `m
 | Linhas por função | 60 |
 | Linhas por arquivo | 400 |
 | Argumentos por função | 5 |
-| Aninhamento máximo | 4 |
+| Aninhamento máximo | 4 níveis de controle de fluxo (o arquivo da stack traduz para a contagem da ferramenta) |
 | Duplicação (jscpd) | 3% / blocos ≥ 50 tokens |
 | Cobertura do diff | 80% |
 
@@ -118,6 +118,8 @@ Decidido: os dois, por camada. Crates internas do workspace → script `cargo me
 `wrappers` + advisories/licenças/`multiple-versions`.
 
 ## Fora de escopo
+
+- Código comentado: sem checagem determinística confiável (heurística gera falso positivo); fica para review.
 
 - Revisão por LLM (isso é `hygiene-review`).
 - Aplicar o setup sem aprovação.
