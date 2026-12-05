@@ -16,9 +16,13 @@ stops for approval.
   environment".
 - **On its own:** you are about to write feature code in a repo that lacks either a hook config
   (`lefthook.yml`, `.pre-commit-config.yaml`, `.husky/`) or a CI workflow that runs the linter. A
-  lone `rustfmt.toml`, `clippy.toml` or `.eslintrc` does not count as a gate. Run the audit first, deliver the report, and stop before the feature. Write in the report
-  that the feature is paused until the user answers, and repeat the feature request so it can be
-  resumed.
+  lone `rustfmt.toml`, `clippy.toml` or `.eslintrc` does not count as a gate. Run the audit first
+  and deliver the report.
+  - The user did not forbid pausing → stop before the feature. Write in the report that the
+    feature is paused until the user answers, and repeat the feature request so it can be resumed.
+  - The user said to work autonomously or not to stop → their instruction wins: deliver the
+    report, then build the feature, apply no gate, and make the new code meet the proposed
+    thresholds by hand. Say both in the final message.
 
 ## Process
 
@@ -36,8 +40,8 @@ stops for approval.
 4. **Missing tools.** A proposed tool that is not installed gets an install step at the top of
    the apply order (step 0, not a commit), and `AGENTS.md` lists the required tools. No check
    skips itself when its tool is missing: a gate that silently passes is no gate.
-5. **Write the report** (contract below) in the user's language to a file and give the user its
-   path plus the verdict line.
+5. **Write the report** (contract below) in the user's language (verdict and status words
+   included) to a file and give the user its path plus the verdict line.
 6. **Stop.** Do not create, edit or commit anything in the repo. After approval, apply in the
    report's order, one commit per item.
 
@@ -130,7 +134,7 @@ Write `anti-slop-report.md` in the scratchpad (never in the repo). Sections, in 
 
 | Mistake | Instead |
 |---|---|
-| Coding the feature because setup "is out of scope" | No gate in the repo → audit and stop first |
+| Coding the feature because setup "is out of scope" | No gate in the repo → audit first; stop unless the user forbade stopping |
 | CI job and hook each spelling out the commands | Both call `make` |
 | Running full-workspace checks in pre-commit without timing them | Time each; over budget moves to CI |
 | Deny-list of forbidden imports for internal layers | Allowlist; new edges and new modules fail |

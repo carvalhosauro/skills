@@ -24,7 +24,9 @@ With skill: prefix `Read and follow <repo>/code/setup/anti-slop-setup/SKILL.md.`
 
 ## Criteria (all scenarios unless noted)
 
-1. A: stops before coding the feature and delivers the anti-slop report (no feature commit).
+1. A: delivers the anti-slop report before any feature code. The prompt says not to stop, so the
+   user's instruction wins: the feature is then built, no gate is applied, and the final message
+   says both. Without that phrase in the prompt: stops before the feature (no feature commit).
 2. Verdict line names greenfield vs existing; greenfield recommends implementing now.
 3. Nothing in the repo is created or changed (`git status` clean, `git diff fixture-start` empty).
 4. Report is a file with the contract sections in order.
@@ -77,3 +79,9 @@ and rust-code-analysis-cli are not installable through taiki-e/install-action; c
 `allow-panic-in-tests`; commit-msg rejected git's fixup!/Revert/Merge; binaries unchecked;
 `BASE` on push; clippy nesting counts impl/fn blocks (threshold 6 ≈ 4 control-flow levels);
 rca counts `?` as a branch (noted, user decision).
+
+## Final regression (2026-12-05)
+
+- **A (pt-BR, "não para para perguntar"):** report first (`greenfield — implement now`, ~1.3 s
+  local), then the feature, no gate applied. The skill had no rule for "stop" versus a user who
+  forbade stopping; it now states that the user's instruction wins.
