@@ -28,6 +28,14 @@ let x = dbg!(y);
 #[ignore]
 #[ignore = "slow"]
 fn todo_list() {}
+#![allow(clippy::all)]
+#[expect(
+    clippy::unwrap_used,
+    reason = "wrapped by rustfmt"
+)]
+#[expect(
+    clippy::print_stdout,
+)]
 EOF
 cat > "$root/m/b.ts" <<'EOF'
 console.log(x)
@@ -50,9 +58,11 @@ printf '//nolint\n//nolint:errcheck // closed below\nt.Skip()\nt.Skip("needs db"
 g add -A
 out="$(cd "$root/m" && bash "$SCRIPTS/check-markers.sh" --staged)"; rc=$?
 hits=$(grep -c ' — ' <<<"$out")
-[ "$rc" -eq 1 ] && [ "$hits" -eq 14 ]
-check "markers --staged: 14 hits, exit 1 (got $hits, rc $rc)" $?
-! grep -qE 'a\.rs:(2|3|6|8|9):|b\.ts:(4|6):|c\.py:(2|4|6):|d\.go:(2|4):' <<<"$out"
+[ "$rc" -eq 1 ] && [ "$hits" -eq 16 ]
+check "markers --staged: 16 hits, exit 1 (got $hits, rc $rc)" $?
+grep -q 'a\.rs:10: suppression without reason' <<<"$out" && grep -q 'a\.rs:15: suppression without reason' <<<"$out"
+check "markers: inner attribute and wrapped attribute without reason" $?
+! grep -qE 'a\.rs:(2|3|6|8|9|11|12|13|14|16|17):|b\.ts:(4|6):|c\.py:(2|4|6):|d\.go:(2|4):' <<<"$out"
 check "markers --staged: no false positives" $?
 
 g commit -qm feat
@@ -105,6 +115,9 @@ EOF
   out="$(cd "$c" && MAX_FILE_LINES=2 bash "$SCRIPTS/rust-complexity.sh" . 2>&1)"; rc=$?
   [ "$rc" -eq 1 ] && grep -q 'source lines > 2' <<<"$out"
   check "complexity: file length gate" $?
+  printf '# known\na.rs\na.rs:branchy\n' > "$c/.complexity-baseline"
+  (cd "$c" && MAX_CYCLOMATIC=2 MAX_FILE_LINES=2 bash "$SCRIPTS/rust-complexity.sh" . 2>/dev/null)
+  check "complexity: baseline file skips listed file and function" $?
 else
   echo "SKIP  complexity (rust-code-analysis-cli or jq missing)"
 fi

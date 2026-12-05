@@ -12,7 +12,8 @@
 #   - debug leftovers: dbg!(  console.log(  debugger;  breakpoint()  pdb.set_trace
 #   - focused/skipped tests: .only(  fit(  fdescribe(  #[ignore] without reason,
 #     pytest skip without reason=, t.Skip() without message
-#   - suppressions without a reason: #[allow(..)]/#[expect(..)] without reason =,
+#   - suppressions without a reason: #[allow(..)]/#![allow(..)]/#[expect(..)] without reason =
+#     (attributes wrapped over several lines are read as one),
 #     eslint-disable without " -- why", @ts-ignore (use @ts-expect-error -- why),
 #     "# noqa" / "# type: ignore" without a code, //nolint without "// why"
 # Exit 1 with path:line: rule — text for each hit.
@@ -29,7 +30,7 @@ case "${1:-}" in
   *) echo "usage: $0 --staged | --base <ref>" >&2; exit 2 ;;
 esac
 
-suppr='#\[(allow|expect)\(|eslint-disable|@ts-ignore|@ts-expect-error|# *noqa|# *type: *ignore|//nolint'
+suppr='#!?\[(allow|expect)\(|eslint-disable|@ts-ignore|@ts-expect-error|# *noqa|# *type: *ignore|//nolint'
 
 exclude="${MARKERS_EXCLUDE:-(^|/)check-markers\.sh$}"
 
@@ -38,15 +39,26 @@ exclude="${MARKERS_EXCLUDE:-(^|/)check-markers\.sh$}"
   /^diff --git / { hdr = 1; next }
   hdr && /^\+\+\+ / { file = substr($0, 7); next }
   hdr { if ($0 !~ /^@@/) next }
+  function flush() {
+    if (pend != "" && pend !~ /reason *=/) { printf "%s:%d: suppression without reason — %s\n", pfile, pline, pend; bad = 1 }
+    pend = ""
+  }
+  !/^\+/ { flush() }
   /^@@/ {
     hdr = 0; split($3, a, ","); line = substr(a[1], 2) + 0; next
   }
   /^-/ && file ~ excl { next }
   /^\+/ && file ~ excl { line++; next }
   /^-/ { if ($0 ~ suppr) removed++; next }
+  /^\+/ && pend != "" {
+    t = substr($0, 2); sub(/^[ \t]+/, "", t); pend = pend " " t
+    if (t ~ /\)\]/) flush()
+    line++; next
+  }
   /^\+/ {
     t = substr($0, 2); hit = ""
     if (t ~ suppr) added++
+    if (t ~ /#!?\[(allow|expect)\(/ && t !~ /\)\]/) { pend = t; pline = line; pfile = file; line++; next }
     if (t ~ /(^|[^A-Za-z])(TODO|FIXME|XXX|HACK)([^A-Za-z]|$)/ &&
         t !~ /(TODO|FIXME|XXX|HACK)\((#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+)\)/) hit = "marker without ticket"
     else if (t ~ /dbg!\(|console\.log\(|(^|[^A-Za-z_])debugger;|breakpoint\(\)|pdb\.set_trace/) hit = "debug leftover"
@@ -54,7 +66,7 @@ exclude="${MARKERS_EXCLUDE:-(^|/)check-markers\.sh$}"
     else if (t ~ /#\[ignore\]/) hit = "ignored test without reason"
     else if (t ~ /pytest\.mark\.skip(if)?(\(\))?$|pytest\.mark\.skip(if)?\([^)]*$/ && t !~ /reason *=/) hit = "skipped test without reason"
     else if (t ~ /t\.Skip\(\)/) hit = "skipped test without reason"
-    else if (t ~ /#\[(allow|expect)\(/ && t !~ /reason *=/) hit = "suppression without reason"
+    else if (t ~ /#!?\[(allow|expect)\(/ && t !~ /reason *=/) hit = "suppression without reason"
     else if (t ~ /eslint-disable/ && t !~ / -- [^ ]/) hit = "suppression without reason"
     else if (t ~ /@ts-ignore/) hit = "use @ts-expect-error -- reason"
     else if (t ~ /@ts-expect-error/ && t !~ /@ts-expect-error *(--)? *[^ ]/) hit = "suppression without reason"
@@ -65,6 +77,7 @@ exclude="${MARKERS_EXCLUDE:-(^|/)check-markers\.sh$}"
     line++; next
   }
   END {
+    flush()
     if (mode == "--base" && added - removed > 0) {
       printf "suppression count rose by %d (added %d, removed %d)\n", added - removed, added, removed
       bad = 1
