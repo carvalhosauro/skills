@@ -38,6 +38,11 @@
       "skills": ["reuse-refactor"]
     },
     {
+      "title": "Setup",
+      "description": "code/setup — anti-slop gates before the first feature: lefthook + make locally, the rest in CI. Reports only.",
+      "skills": ["anti-slop-setup"]
+    },
+    {
       "title": "Product",
       "description": "product/ — landing, pricing, and viral-product positioning critique.",
       "skills": ["viral-product-review"]
