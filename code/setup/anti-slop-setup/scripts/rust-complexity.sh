@@ -29,7 +29,7 @@ rust-code-analysis-cli -m -O json "${args[@]}" |
   jq -r --argjson cyc "$max_cyc" --argjson loc "$max_loc" --arg pwd "$PWD/" '
   (.name | ltrimstr($pwd)) as $file
   | (select(.metrics.loc.sloc > $loc)
-      | "\($file): \(.metrics.loc.sloc) source lines > \($loc)"),
+      | "\($file): \(.metrics.loc.sloc | floor) source lines > \($loc)"),
     (.. | objects | select(.kind == "function" and .metrics.cyclomatic.sum > $cyc)
-      | "\($file):\(.start_line): \(.name) cyclomatic \(.metrics.cyclomatic.sum) > \($cyc)")
+      | "\($file):\(.start_line): \(.name) cyclomatic \(.metrics.cyclomatic.sum | floor) > \($cyc)")
 ' | tee /dev/stderr | { ! grep -q .; }
