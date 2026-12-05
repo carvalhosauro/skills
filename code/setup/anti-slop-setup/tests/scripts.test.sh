@@ -77,6 +77,17 @@ cp "$SCRIPTS/check-markers.sh" "$root/m/" && g add -A
 (cd "$root/m" && bash "$SCRIPTS/check-markers.sh" --staged >/dev/null); check "markers: skips itself" $?
 g reset -q --hard
 
+printf 'model.fit(x)\nUser.objects.only("id")\n' > "$root/m/ok.py" && g add -A
+(cd "$root/m" && bash "$SCRIPTS/check-markers.sh" --staged >/dev/null); check "markers: no false positive on .fit( / .objects.only(" $?
+g reset -q --hard && g clean -qfd
+
+g mv old.rs renamed.rs && echo 'let y = dbg!(z);' >> "$root/m/renamed.rs" && g add -A
+out="$(cd "$root/m" && GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=diff.noprefix GIT_CONFIG_VALUE_0=true \
+  GIT_CONFIG_KEY_1=diff.external GIT_CONFIG_VALUE_1=false bash "$SCRIPTS/check-markers.sh" --staged)"; rc=$?
+[ "$rc" -eq 1 ] && grep -q '^renamed\.rs:2: debug leftover' <<<"$out"
+check "markers: renamed file, noprefix and external diff config still checked" $?
+g reset -q --hard
+
 # --- rust-check-arch.sh
 if command -v cargo >/dev/null && command -v jq >/dev/null; then
   w="$root/w"; mkdir -p "$w"
@@ -113,11 +124,17 @@ EOF
   [ "$rc" -eq 1 ] && grep -q 'branchy cyclomatic' <<<"$out" && ! grep -q 'flat' <<<"$out"
   check "complexity: over threshold fails, names the function" $?
   out="$(cd "$c" && MAX_FILE_LINES=2 bash "$SCRIPTS/rust-complexity.sh" . 2>&1)"; rc=$?
-  [ "$rc" -eq 1 ] && grep -q 'source lines > 2' <<<"$out"
+  [ "$rc" -eq 1 ] && grep -q ' lines > 2' <<<"$out"
   check "complexity: file length gate" $?
   printf '# known\na.rs\na.rs:branchy\n' > "$c/.complexity-baseline"
   (cd "$c" && MAX_CYCLOMATIC=2 MAX_FILE_LINES=2 bash "$SCRIPTS/rust-complexity.sh" . 2>/dev/null)
   check "complexity: baseline file skips listed file and function" $?
+  printf 'a.rs 3\na.rs:branchy\n' > "$c/.complexity-baseline"
+  out="$(cd "$c" && MAX_FILE_LINES=2 bash "$SCRIPTS/rust-complexity.sh" . 2>&1)"; rc=$?
+  [ "$rc" -eq 1 ] && grep -q 'a.rs: 4 lines > 3' <<<"$out"
+  check "complexity: baselined file may not grow past its recorded size" $?
+  (cd "$c" && bash "$SCRIPTS/rust-complexity.sh" crates >/dev/null 2>&1); [ $? -eq 2 ]
+  check "complexity: missing path fails instead of passing" $?
 else
   echo "SKIP  complexity (rust-code-analysis-cli or jq missing)"
 fi
