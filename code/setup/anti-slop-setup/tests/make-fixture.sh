@@ -5,10 +5,10 @@
 # Usage: bash tests/make-fixture.sh <dir> [--greenfield|--existing]
 #
 # --greenfield (default): 3 commits, 2 crates, no CI, no hooks, no lint config.
-# --existing: 4 crates (domain, app, infra-db, api), 25+ commits, weak setup:
+# --existing: 4 crates (domain, app, infra-db, api), 25+ commits, > 2000 LOC, weak setup:
 #   rustfmt.toml, a CI that only runs `cargo test`, unwrap() in non-test code,
 #   an #[allow(dead_code)] without reason, a println! debug, and a layering
-#   violation (domain depends on infra-db).
+#   violation (domain depends on infra-db), a 2100-line file with a cyclomatic-13 function.
 # The pre-run state is tagged fixture-start; checks diff against it.
 
 set -euo pipefail
@@ -79,6 +79,15 @@ pub fn account_name(id: u32) -> String {
   commit "feat(app): describe account"
   crate api 'pub fn handle(id: &str) -> String { app::describe(id.parse().unwrap()) }' app domain
   commit "feat(api): http-ish handler"
+  # > 2000 source LOC so the repo classifies as existing, plus one over-complex function
+  {
+    for i in $(seq 1 700); do printf 'pub fn fee_%s(x: i64) -> i64 {\n    x * %s / 1000\n}\n' "$i" "$i"; done
+    printf 'pub fn tier(x: i64) -> u8 {\n'
+    for i in $(seq 1 12); do printf '    if x < %s { return %s; }\n' "$((i * 100))" "$i"; done
+    printf '    0\n}\n'
+  } > crates/app/src/fees.rs
+  printf 'pub mod fees;\n' >> crates/app/src/lib.rs
+  commit "feat(app): fee table"
   for i in $(seq 1 22); do
     printf 'pub const REV_%s: u32 = %s;\n' "$i" "$i" >> crates/app/src/lib.rs
     commit "chore(app): bump rev $i"
