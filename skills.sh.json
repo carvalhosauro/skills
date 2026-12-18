@@ -13,6 +13,11 @@
       "skills": ["ponytail"]
     },
     {
+      "title": "Debug",
+      "description": "code/debug — diagnose failures, isolate their cause and verify the fix.",
+      "skills": ["root-cause-debugging"]
+    },
+    {
       "title": "Review",
       "description": "code/review — session-aftermath hygiene after large diffs. Reports only.",
       "skills": ["hygiene-review"]
