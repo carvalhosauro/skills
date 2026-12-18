@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Android performance finding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "category", "symptom", "evidence", "thread_state",
+    "cause_hypothesis", "code_location", "proposal", "estimated_impact_ms",
+    "effort", "confidence", "risk", "how_to_validate"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^F-[0-9]{3,}$"},
+    "category": {"enum": ["startup", "jank", "hang", "cpu", "memory", "gc"]},
+    "symptom": {"$ref": "#/$defs/text"},
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "query", "ts_range", "samples", "result"],
+      "properties": {
+        "run": {"$ref": "#/$defs/text"},
+        "query": {"$ref": "#/$defs/text"},
+        "ts_range": {"type": ["array", "null"], "minItems": 2, "maxItems": 2, "items": {"type": "integer"}},
+        "samples": {"type": "integer", "minimum": 5},
+        "result": {"$ref": "#/$defs/text"}
+      }
+    },
+    "thread_state": {"enum": ["running", "runnable", "sleeping", "blocked", "io", "unknown", null]},
+    "cause_hypothesis": {"$ref": "#/$defs/text"},
+    "code_location": {"type": ["string", "null"], "minLength": 1},
+    "proposal": {"$ref": "#/$defs/text"},
+    "estimated_impact_ms": {"type": ["number", "null"], "minimum": 0},
+    "effort": {"$ref": "#/$defs/level"},
+    "confidence": {"$ref": "#/$defs/level"},
+    "risk": {"$ref": "#/$defs/text"},
+    "how_to_validate": {"$ref": "#/$defs/text"}
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "level": {"enum": ["low", "medium", "high"]}
+  }
+}
