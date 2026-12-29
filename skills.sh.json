@@ -13,6 +13,11 @@
       "skills": ["ponytail"]
     },
     {
+      "title": "Debug",
+      "description": "code/debug — diagnose failures, isolate their cause and verify the fix.",
+      "skills": ["root-cause-debugging"]
+    },
+    {
       "title": "Review",
       "description": "code/review — session-aftermath hygiene after large diffs (reports only), and an implement-review-fix loop with Codex.",
       "skills": ["hygiene-review", "codex-review-loop"]
@@ -26,6 +31,11 @@
       "title": "Benchmark",
       "description": "code/benchmark — disposable A-vs-B comparisons; answer over code.",
       "skills": ["compare-alternatives"]
+    },
+    {
+      "title": "Performance",
+      "description": "code/perf — measure and compare Android app performance.",
+      "skills": ["mobile-perf"]
     },
     {
       "title": "Frontend",

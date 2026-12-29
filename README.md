@@ -19,9 +19,11 @@ skills/
 ├── code/
 │   ├── git/committing-changes
 │   ├── implement/ponytail   (vendored — see UPSTREAM.md)
+│   ├── debug/root-cause-debugging (adapted from Superpowers)
 │   ├── review/{hygiene-review,codex-review-loop}
 │   ├── tests/behavior-tests
 │   ├── benchmark/compare-alternatives
+│   ├── perf/mobile-perf
 │   ├── frontend/pick-ui-library
 │   ├── refactor/reuse-refactor
 │   └── setup/anti-slop-setup
@@ -42,10 +44,12 @@ skills/
 |---|---|---|---|
 | committing-changes | code/git | own | Lean, domain-separated Conventional Commits with a co-author trailer. |
 | ponytail | code/implement | vendored: [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Smallest complete change: reuse the codebase, stdlib, installed or mature libraries before new code. |
+| root-cause-debugging | code/debug | adapted from [obra/superpowers](https://github.com/obra/superpowers/tree/v7.0.2/skills/systematic-debugging) | Reproduces failures, isolates the cause and verifies a fix. Supports read-only diagnosis. |
 | hygiene-review | code/review | own | Post-session readability and hygiene review via parallel subagents. Reports only. |
 | codex-review-loop | code/review | own | Claude implements, Codex (GPT-6.3 Astra) reviews, until no P0/P1 is left or the round limit hits. Needs `codex` and `jq`. |
 | behavior-tests | code/tests | own | Behavior coverage: flows, business rules, happy and bad paths. |
 | compare-alternatives | code/benchmark | own | Throwaway A-vs-B code with a measured verdict. |
+| mobile-perf | code/perf | own | Profiles Android startup, frames, CPU and memory with the local `mobileperf` CLI. Compares repeated runs and reports reproducible findings. |
 | pick-ui-library | code/frontend | own, adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills/blob/85e8e2363b713506e1d5b6e07a0eb2da66be1bc3/skills/pick-ui-library/SKILL.md) (MIT) | One library per React web task, checking the design system first. |
 | reuse-refactor | code/refactor | own | Autonomous refactor: removes duplication and reinvented wheels from a branch, proven by tests and an independent review. |
 | anti-slop-setup | code/setup | own | Before the first feature: audits deterministic anti-slop gates (lint, complexity, boundaries, deps, hooks, CI) and writes the plan to add them. Reports, then stops. |
@@ -116,8 +120,9 @@ also hold entries that must not live here (below).
 - **run-on-device** — lives in the pigz mobile repo (`tools/run-on-device`) and is
   linked from there; it only makes sense inside that project.
 - **Work skills** — private; not published in a public repo.
-- **Plugin-provided skills** — superpowers, caveman, figma: installed and updated as
-  Claude Code plugins.
+- **Plugin-provided skills** — Superpowers, caveman and figma are installed and updated
+  as Claude Code plugins. The local adaptation `root-cause-debugging` has a separate
+  name so it can coexist with `superpowers:systematic-debugging`.
 - **claude.ai synced skills** — `~/.claude/skills/synced/`, managed by account sync.
 
 ## External components
@@ -128,6 +133,7 @@ None of these auto-update; re-check occasionally.
 |---|---|---|---|
 | humanizer | [blader/humanizer](https://github.com/blader/humanizer) | vendored in `writing/humanizer/` | `scripts/upstream-diff.sh writing/humanizer`, merge by hand, bump `Pinned:` and `Local changes` in `UPSTREAM.md` |
 | ponytail | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | vendored in `code/implement/ponytail/` | `scripts/upstream-diff.sh code/implement/ponytail`, merge by hand, bump `Pinned:` and `Local changes` in `UPSTREAM.md` |
+| root-cause-debugging | [obra/superpowers](https://github.com/obra/superpowers) | adapted in `code/debug/root-cause-debugging/` | Review `scripts/upstream-diff.sh code/debug/root-cause-debugging` and record adopted changes in `UPSTREAM.md`. |
 | superpowers, figma, github, gopls-lsp, php-lsp | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Claude Code plugins | `claude plugin update <name>` |
 | caveman | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Claude Code plugin | `claude plugin update caveman` |
 | intelephense | npm `intelephense` | global npm (needed by php-lsp) | `npm i -g intelephense@latest` |
