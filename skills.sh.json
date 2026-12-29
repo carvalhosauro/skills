@@ -19,8 +19,8 @@
     },
     {
       "title": "Review",
-      "description": "code/review — session-aftermath hygiene after large diffs. Reports only.",
-      "skills": ["hygiene-review"]
+      "description": "code/review — session-aftermath hygiene after large diffs (reports only), and an implement-review-fix loop with Codex.",
+      "skills": ["hygiene-review", "codex-review-loop"]
     },
     {
       "title": "Tests",

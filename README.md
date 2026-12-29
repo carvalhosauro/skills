@@ -20,7 +20,7 @@ skills/
 │   ├── git/committing-changes
 │   ├── implement/ponytail   (vendored — see UPSTREAM.md)
 │   ├── debug/root-cause-debugging (adapted from Superpowers)
-│   ├── review/hygiene-review
+│   ├── review/{hygiene-review,codex-review-loop}
 │   ├── tests/behavior-tests
 │   ├── benchmark/compare-alternatives
 │   ├── perf/mobile-perf
@@ -46,6 +46,7 @@ skills/
 | ponytail | code/implement | vendored: [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Smallest complete change: reuse the codebase, stdlib, installed or mature libraries before new code. |
 | root-cause-debugging | code/debug | adapted from [obra/superpowers](https://github.com/obra/superpowers/tree/v7.0.2/skills/systematic-debugging) | Reproduces failures, isolates the cause and verifies a fix. Supports read-only diagnosis. |
 | hygiene-review | code/review | own | Post-session readability and hygiene review via parallel subagents. Reports only. |
+| codex-review-loop | code/review | own | Claude implements, Codex (GPT-6.3 Astra) reviews, until no P0/P1 is left or the round limit hits. Needs `codex` and `jq`. |
 | behavior-tests | code/tests | own | Behavior coverage: flows, business rules, happy and bad paths. |
 | compare-alternatives | code/benchmark | own | Throwaway A-vs-B code with a measured verdict. |
 | mobile-perf | code/perf | own | Profiles Android startup, frames, CPU and memory with the local `mobileperf` CLI. Compares repeated runs and reports reproducible findings. |
