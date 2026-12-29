@@ -19,7 +19,7 @@ skills/
 ├── code/
 │   ├── git/committing-changes
 │   ├── implement/ponytail   (vendored — see UPSTREAM.md)
-│   ├── review/hygiene-review
+│   ├── review/{hygiene-review,codex-review-loop}
 │   ├── tests/behavior-tests
 │   ├── benchmark/compare-alternatives
 │   ├── frontend/pick-ui-library
@@ -43,6 +43,7 @@ skills/
 | committing-changes | code/git | own | Lean, domain-separated Conventional Commits with a co-author trailer. |
 | ponytail | code/implement | vendored: [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Smallest complete change: reuse the codebase, stdlib, installed or mature libraries before new code. |
 | hygiene-review | code/review | own | Post-session readability and hygiene review via parallel subagents. Reports only. |
+| codex-review-loop | code/review | own | Claude implements, Codex (GPT-6.3 Astra) reviews, until no P0/P1 is left or the round limit hits. Needs `codex` and `jq`. |
 | behavior-tests | code/tests | own | Behavior coverage: flows, business rules, happy and bad paths. |
 | compare-alternatives | code/benchmark | own | Throwaway A-vs-B code with a measured verdict. |
 | pick-ui-library | code/frontend | own, adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills/blob/85e8e2363b713506e1d5b6e07a0eb2da66be1bc3/skills/pick-ui-library/SKILL.md) (MIT) | One library per React web task, checking the design system first. |
